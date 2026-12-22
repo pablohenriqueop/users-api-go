@@ -1,0 +1,22 @@
+# binaries
+/users-api
+/bin/
+*.exe
+
+# test and coverage output
+*.test
+*.out
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# local database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# macOS
+.DS_Store
