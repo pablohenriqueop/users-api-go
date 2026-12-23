@@ -118,6 +118,14 @@ func newRouter() *http.ServeMux {
 }
 
 func main() {
+	db, err := openDatabase("products.db")
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer db.Close()
+
 	log.Println("server running on :8080")
 	log.Fatal(http.ListenAndServe(":8080", newRouter()))
 }
