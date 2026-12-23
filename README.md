@@ -38,4 +38,4 @@ go test ./...
 
 ## Observação
 
-Os dados ficam em memória e são perdidos ao reiniciar o servidor.
+Os dados ficam em um banco SQLite (`products.db`), criado na primeira execução.

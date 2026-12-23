@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -23,7 +24,22 @@ func TestEndpoints(t *testing.T) {
 		{"create product with invalid json", "POST", "/products", `{"name":"Band","price":249.9,"stock":"5"}`, http.StatusBadRequest},
 	}
 
-	router := newRouter()
+	db, err := openDatabase(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = db.Exec(
+		`INSERT INTO products (name, price, stock) VALUES (?, ?, ?)`,
+		"Miband", 189.90, 10,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer db.Close()
+
+	router := newRouter(db)
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
