@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 	"users-api/internal/database"
+	"users-api/internal/middleware"
 	"users-api/internal/product"
 )
 
@@ -43,34 +44,6 @@ func getEnv(key, fallback string) string {
 	return env
 }
 
-type statusRecorder struct {
-	http.ResponseWriter // embedded: no field name
-	status              int
-}
-
-func (rec *statusRecorder) WriteHeader(code int) {
-	rec.status = code                    // take note
-	rec.ResponseWriter.WriteHeader(code) // call the original
-}
-
-func logRequests(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-
-		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-
-		next.ServeHTTP(rec, r)
-
-		slog.Info("request",
-			"method", r.Method,
-			"path", r.URL.Path,
-			"status", rec.status,
-			"duration", time.Since(start),
-		)
-
-	})
-}
-
 func main() {
 	port := getEnv("PORT", "8080")
 	databasePath := getEnv("DATABASE_PATH", "products.db")
@@ -87,7 +60,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:         addr,
-		Handler:      logRequests(newRouter(db)),
+		Handler:      middleware.Logging(newRouter(db)),
 		ReadTimeout:  5 * time.Second,  // reading the request
 		WriteTimeout: 10 * time.Second, // writing the response
 		IdleTimeout:  60 * time.Second, // idle keep-alive connection
