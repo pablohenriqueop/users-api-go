@@ -9,6 +9,7 @@ import (
 )
 
 var ErrProductExists = errors.New("product already exists")
+var ErrProductNotFound = errors.New("product not found")
 
 type ProductRepository struct {
 	db *sql.DB
@@ -80,4 +81,19 @@ func (repo *ProductRepository) List(ctx context.Context) ([]catalog.Product, err
 }
 
 // FindByName returns ErrProductNotFound if there is no match.
-// func (repo *ProductRepository) FindByName(ctx context.Context, name string) (catalog.Product, error)
+func (repo *ProductRepository) FindByName(ctx context.Context, name string) (catalog.Product, error) {
+	var product catalog.Product
+	err := repo.db.QueryRowContext(ctx,
+		`SELECT name, price, stock FROM products WHERE name = ?`, name,
+	).Scan(&product.Name, &product.Price, &product.Stock)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return catalog.Product{}, ErrProductNotFound
+	}
+
+	if err != nil {
+		return catalog.Product{}, err
+	}
+
+	return product, nil
+}

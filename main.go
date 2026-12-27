@@ -37,18 +37,15 @@ func productsHandler(repo *ProductRepository) http.HandlerFunc {
 	}
 }
 
-func getProductHandler(db *sql.DB) http.HandlerFunc {
+func getProductHandler(repo *ProductRepository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
 		name := r.PathValue("name")
 
-		var product catalog.Product
-		err := db.QueryRowContext(r.Context(),
-			`SELECT name, price, stock FROM products WHERE name = ?`, name,
-		).Scan(&product.Name, &product.Price, &product.Stock)
+		product, err := repo.FindByName(r.Context(), name)
 
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, ErrProductNotFound) {
 			http.Error(w, "product not found", http.StatusNotFound)
 			return
 		}
