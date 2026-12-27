@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"users-api/internal/database"
 )
 
 func TestEndpoints(t *testing.T) {
@@ -24,7 +25,7 @@ func TestEndpoints(t *testing.T) {
 		{"create product with invalid json", "POST", "/products", `{"name":"Band","price":249.9,"stock":"5"}`, http.StatusBadRequest},
 	}
 
-	db, err := openDatabase(filepath.Join(t.TempDir(), "test.db"))
+	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

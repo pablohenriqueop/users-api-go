@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"users-api/catalog"
+	"users-api/internal/database"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +118,7 @@ func newRouter(db *sql.DB) *http.ServeMux {
 }
 
 func main() {
-	db, err := openDatabase("products.db")
+	db, err := database.Open("products.db")
 
 	if err != nil {
 		log.Fatal(err)
