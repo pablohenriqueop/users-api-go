@@ -52,7 +52,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		slog.Error("get product failed", "error", err)
+		slog.Error("get product failed", "name", name, "error", err)
 		http.Error(w, "get product failed", http.StatusInternalServerError)
 		return
 	}
@@ -60,7 +60,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	err = json.NewEncoder(w).Encode(p)
 
 	if err != nil {
-		slog.Error("get product failed", "error", err)
+		slog.Error("get product failed", "name", name, "error", err)
 	}
 }
 
