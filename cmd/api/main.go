@@ -21,9 +21,10 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 func newRouter(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
 
-	h := product.NewHandler(product.NewRepository(db))
-
 	mux.HandleFunc("GET /health", healthHandler)
+
+	// products
+	h := product.NewHandler(product.NewRepository(db))
 	mux.HandleFunc("GET /products", h.List)
 	mux.HandleFunc("GET /products/{name}", h.Get)
 	mux.HandleFunc("POST /products", h.Create)

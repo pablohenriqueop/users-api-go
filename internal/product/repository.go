@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log"
+	"fmt"
 )
 
 var ErrProductExists = errors.New("product already exists")
@@ -26,19 +26,17 @@ func (repo *Repository) Create(ctx context.Context, product Product) error {
 	)
 
 	if err != nil {
-		log.Println(err)
-		return err
+		return fmt.Errorf("create product: %w", err)
 	}
 
 	affected, err := result.RowsAffected()
 
 	if err != nil {
-		log.Println(err)
-		return err
+		return fmt.Errorf("create product: %w", err)
 	}
 
 	if affected == 0 {
-		return ErrProductExists
+		return fmt.Errorf("create product: %w", ErrProductExists)
 	}
 
 	return nil
@@ -49,9 +47,7 @@ func (repo *Repository) List(ctx context.Context) ([]Product, error) {
 	rows, err := repo.db.QueryContext(ctx, `SELECT name, price, stock FROM products`)
 
 	if err != nil {
-		log.Println(err)
-		// http.Error(w, "", http.StatusInternalServerError)
-		return nil, err
+		return nil, fmt.Errorf("list products: %w", err)
 	}
 
 	defer rows.Close()
@@ -63,17 +59,14 @@ func (repo *Repository) List(ctx context.Context) ([]Product, error) {
 		err := rows.Scan(&p.Name, &p.Price, &p.Stock)
 
 		if err != nil {
-			log.Println(err)
-			// http.Error(w, "something wrong", http.StatusInternalServerError)
-			return nil, err
+			return nil, fmt.Errorf("list products: %w", err)
 		}
 
-		// check err
 		products = append(products, p)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list products: %w", err)
 	}
 
 	return products, nil
@@ -87,12 +80,11 @@ func (repo *Repository) FindByName(ctx context.Context, name string) (Product, e
 	).Scan(&p.Name, &p.Price, &p.Stock)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return Product{}, ErrProductNotFound
+		return Product{}, fmt.Errorf("find product by name: %w", ErrProductNotFound)
 	}
 
 	if err != nil {
-		log.Println(err)
-		return Product{}, err
+		return Product{}, fmt.Errorf("find product by name: %w", err)
 	}
 
 	return p, nil
