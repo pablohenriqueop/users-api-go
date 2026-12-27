@@ -92,7 +92,7 @@ func getProductHandler(db *sql.DB) http.HandlerFunc {
 
 }
 
-func createProductsHandler(db *sql.DB) http.HandlerFunc {
+func createProductsHandler(repo *ProductRepository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
@@ -109,28 +109,16 @@ func createProductsHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		result, err := db.ExecContext(r.Context(),
-			`INSERT INTO products (name, price, stock) VALUES (?, ?, ?)
-	 ON CONFLICT(name) DO NOTHING`,
-			product.Name, product.Price, product.Stock,
-		)
+		err = repo.Create(r.Context(), product)
 
-		if err != nil {
-			log.Println(err)
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		affected, err := result.RowsAffected()
-
-		if err != nil {
-			log.Println(err)
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		if affected == 0 {
+		if errors.Is(err, ErrProductExists) {
 			http.Error(w, "product already exists", http.StatusConflict)
+			return
+		}
+
+		if err != nil {
+			log.Println(err) // the real cause stays in your terminal
+			http.Error(w, "something wrong", http.StatusInternalServerError)
 			return
 		}
 
@@ -146,10 +134,12 @@ func createProductsHandler(db *sql.DB) http.HandlerFunc {
 
 func newRouter(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
+
+	productRepo := NewProductRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /products", productsHandler(db))
 	mux.HandleFunc("GET /products/{name}", getProductHandler(db))
-	mux.HandleFunc("POST /products", createProductsHandler(db))
+	mux.HandleFunc("POST /products", createProductsHandler(productRepo))
 	return mux
 }
 
