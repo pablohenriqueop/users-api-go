@@ -1,17 +1,24 @@
 package product
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 )
 
-type Handler struct {
-	repo *Repository
+type Store interface {
+	List(ctx context.Context) ([]Product, error)
+	FindByName(ctx context.Context, name string) (Product, error)
+	Create(ctx context.Context, p Product) error
 }
 
-func NewHandler(repo *Repository) *Handler {
+type Handler struct {
+	repo Store
+}
+
+func NewHandler(repo Store) *Handler {
 	return &Handler{repo: repo}
 }
 
