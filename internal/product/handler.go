@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -28,14 +28,14 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	products, err := h.repo.List(r.Context())
 
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "something wrong", http.StatusInternalServerError)
+		slog.Error("list products failed", "error", err)
+		http.Error(w, "list products failed", http.StatusInternalServerError)
 		return
 	}
 
 	err = json.NewEncoder(w).Encode(products)
 	if err != nil {
-		log.Println(err)
+		slog.Error("list products failed", "error", err)
 	}
 }
 
@@ -52,15 +52,15 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "something wrong", http.StatusInternalServerError)
+		slog.Error("get product failed", "error", err)
+		http.Error(w, "get product failed", http.StatusInternalServerError)
 		return
 	}
 
 	err = json.NewEncoder(w).Encode(p)
 
 	if err != nil {
-		log.Println(err)
+		slog.Error("get product failed", "error", err)
 	}
 }
 
@@ -88,8 +88,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		log.Println(err) // the real cause stays in your terminal
-		http.Error(w, "something wrong", http.StatusInternalServerError)
+		slog.Error("create product failed", "error", err)
+		http.Error(w, "create product failed", http.StatusInternalServerError)
 		return
 	}
 
@@ -97,6 +97,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	err = json.NewEncoder(w).Encode(p)
 	if err != nil {
-		log.Println(err)
+		slog.Error("create product failed", "error", err)
 	}
 }
