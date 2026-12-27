@@ -32,8 +32,22 @@ func newRouter(db *sql.DB) *http.ServeMux {
 	return mux
 }
 
+func getEnv(key, fallback string) string {
+	env := os.Getenv(key)
+
+	if env == "" {
+		return fallback
+	}
+
+	return env
+}
+
 func main() {
-	db, err := database.Open("products.db")
+	port := getEnv("PORT", "8080")
+	databasePath := getEnv("DATABASE_PATH", "products.db")
+	addr := ":" + port
+
+	db, err := database.Open(databasePath)
 
 	if err != nil {
 		slog.Error("open database failed", "error", err)
@@ -42,9 +56,9 @@ func main() {
 
 	defer db.Close()
 
-	slog.Info("server running", "addr", ":8080")
+	slog.Info("server running", "addr", addr)
 
-	err = http.ListenAndServe(":8080", newRouter(db))
+	err = http.ListenAndServe(addr, newRouter(db))
 	slog.Error("server stopped", "error", err)
 	os.Exit(1)
 }
