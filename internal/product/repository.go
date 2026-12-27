@@ -1,25 +1,24 @@
-package main
+package product
 
 import (
 	"context"
 	"database/sql"
 	"errors"
 	"log"
-	"users-api/internal/product"
 )
 
 var ErrProductExists = errors.New("product already exists")
 var ErrProductNotFound = errors.New("product not found")
 
-type ProductRepository struct {
+type Repository struct {
 	db *sql.DB
 }
 
-func NewProductRepository(db *sql.DB) *ProductRepository {
-	return &ProductRepository{db: db}
+func NewRepository(db *sql.DB) *Repository {
+	return &Repository{db: db}
 }
 
-func (repo *ProductRepository) Create(ctx context.Context, product product.Product) error {
+func (repo *Repository) Create(ctx context.Context, product Product) error {
 	result, err := repo.db.ExecContext(ctx,
 		`INSERT INTO products (name, price, stock) VALUES (?, ?, ?)
 	 ON CONFLICT(name) DO NOTHING`,
@@ -46,7 +45,7 @@ func (repo *ProductRepository) Create(ctx context.Context, product product.Produ
 
 }
 
-func (repo *ProductRepository) List(ctx context.Context) ([]product.Product, error) {
+func (repo *Repository) List(ctx context.Context) ([]Product, error) {
 	rows, err := repo.db.QueryContext(ctx, `SELECT name, price, stock FROM products`)
 
 	if err != nil {
@@ -57,11 +56,11 @@ func (repo *ProductRepository) List(ctx context.Context) ([]product.Product, err
 
 	defer rows.Close()
 
-	products := []product.Product{}
+	products := []Product{}
 
 	for rows.Next() {
-		var product product.Product
-		err := rows.Scan(&product.Name, &product.Price, &product.Stock)
+		var p Product
+		err := rows.Scan(&p.Name, &p.Price, &p.Stock)
 
 		if err != nil {
 			log.Println(err)
@@ -70,7 +69,7 @@ func (repo *ProductRepository) List(ctx context.Context) ([]product.Product, err
 		}
 
 		// check err
-		products = append(products, product)
+		products = append(products, p)
 	}
 
 	if err := rows.Err(); err != nil {
@@ -81,19 +80,19 @@ func (repo *ProductRepository) List(ctx context.Context) ([]product.Product, err
 }
 
 // FindByName returns ErrProductNotFound if there is no match.
-func (repo *ProductRepository) FindByName(ctx context.Context, name string) (product.Product, error) {
-	var p product.Product
+func (repo *Repository) FindByName(ctx context.Context, name string) (Product, error) {
+	var p Product
 	err := repo.db.QueryRowContext(ctx,
 		`SELECT name, price, stock FROM products WHERE name = ?`, name,
 	).Scan(&p.Name, &p.Price, &p.Stock)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return product.Product{}, ErrProductNotFound
+		return Product{}, ErrProductNotFound
 	}
 
 	if err != nil {
 		log.Println(err)
-		return product.Product{}, err
+		return Product{}, err
 	}
 
 	return p, nil

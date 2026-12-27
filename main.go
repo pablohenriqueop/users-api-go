@@ -19,7 +19,7 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func productsHandler(repo *ProductRepository) http.HandlerFunc {
+func productsHandler(repo *product.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
@@ -38,15 +38,15 @@ func productsHandler(repo *ProductRepository) http.HandlerFunc {
 	}
 }
 
-func getProductHandler(repo *ProductRepository) http.HandlerFunc {
+func getProductHandler(repo *product.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
 		name := r.PathValue("name")
 
-		product, err := repo.FindByName(r.Context(), name)
+		p, err := repo.FindByName(r.Context(), name)
 
-		if errors.Is(err, ErrProductNotFound) {
+		if errors.Is(err, product.ErrProductNotFound) {
 			http.Error(w, "product not found", http.StatusNotFound)
 			return
 		}
@@ -57,7 +57,7 @@ func getProductHandler(repo *ProductRepository) http.HandlerFunc {
 			return
 		}
 
-		err = json.NewEncoder(w).Encode(product)
+		err = json.NewEncoder(w).Encode(p)
 
 		if err != nil {
 			log.Println(err)
@@ -66,26 +66,26 @@ func getProductHandler(repo *ProductRepository) http.HandlerFunc {
 
 }
 
-func createProductsHandler(repo *ProductRepository) http.HandlerFunc {
+func createProductsHandler(repo *product.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		var product product.Product
-		err := json.NewDecoder(r.Body).Decode(&product)
+		var p product.Product
+		err := json.NewDecoder(r.Body).Decode(&p)
 
 		if err != nil {
 			http.Error(w, "invalid json", http.StatusBadRequest)
 			return
 		}
 
-		if !product.IsValid() {
+		if !p.IsValid() {
 			http.Error(w, "invalid product payload", http.StatusBadRequest)
 			return
 		}
 
-		err = repo.Create(r.Context(), product)
+		err = repo.Create(r.Context(), p)
 
-		if errors.Is(err, ErrProductExists) {
+		if errors.Is(err, product.ErrProductExists) {
 			http.Error(w, "product already exists", http.StatusConflict)
 			return
 		}
@@ -98,7 +98,7 @@ func createProductsHandler(repo *ProductRepository) http.HandlerFunc {
 
 		w.WriteHeader(http.StatusCreated)
 
-		err = json.NewEncoder(w).Encode(product)
+		err = json.NewEncoder(w).Encode(p)
 		if err != nil {
 			log.Println(err)
 		}
@@ -109,7 +109,7 @@ func createProductsHandler(repo *ProductRepository) http.HandlerFunc {
 func newRouter(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
 
-	productRepo := NewProductRepository(db)
+	productRepo := product.NewRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /products", productsHandler(productRepo))
 	mux.HandleFunc("GET /products/{name}", getProductHandler(productRepo))
