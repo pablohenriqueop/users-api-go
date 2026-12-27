@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"log"
-	"users-api/catalog"
+	"users-api/internal/product"
 )
 
 var ErrProductExists = errors.New("product already exists")
@@ -19,7 +19,7 @@ func NewProductRepository(db *sql.DB) *ProductRepository {
 	return &ProductRepository{db: db}
 }
 
-func (repo *ProductRepository) Create(ctx context.Context, product catalog.Product) error {
+func (repo *ProductRepository) Create(ctx context.Context, product product.Product) error {
 	result, err := repo.db.ExecContext(ctx,
 		`INSERT INTO products (name, price, stock) VALUES (?, ?, ?)
 	 ON CONFLICT(name) DO NOTHING`,
@@ -46,7 +46,7 @@ func (repo *ProductRepository) Create(ctx context.Context, product catalog.Produ
 
 }
 
-func (repo *ProductRepository) List(ctx context.Context) ([]catalog.Product, error) {
+func (repo *ProductRepository) List(ctx context.Context) ([]product.Product, error) {
 	rows, err := repo.db.QueryContext(ctx, `SELECT name, price, stock FROM products`)
 
 	if err != nil {
@@ -57,10 +57,10 @@ func (repo *ProductRepository) List(ctx context.Context) ([]catalog.Product, err
 
 	defer rows.Close()
 
-	products := []catalog.Product{}
+	products := []product.Product{}
 
 	for rows.Next() {
-		var product catalog.Product
+		var product product.Product
 		err := rows.Scan(&product.Name, &product.Price, &product.Stock)
 
 		if err != nil {
@@ -81,19 +81,20 @@ func (repo *ProductRepository) List(ctx context.Context) ([]catalog.Product, err
 }
 
 // FindByName returns ErrProductNotFound if there is no match.
-func (repo *ProductRepository) FindByName(ctx context.Context, name string) (catalog.Product, error) {
-	var product catalog.Product
+func (repo *ProductRepository) FindByName(ctx context.Context, name string) (product.Product, error) {
+	var p product.Product
 	err := repo.db.QueryRowContext(ctx,
 		`SELECT name, price, stock FROM products WHERE name = ?`, name,
-	).Scan(&product.Name, &product.Price, &product.Stock)
+	).Scan(&p.Name, &p.Price, &p.Stock)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return catalog.Product{}, ErrProductNotFound
+		return product.Product{}, ErrProductNotFound
 	}
 
 	if err != nil {
-		return catalog.Product{}, err
+		log.Println(err)
+		return product.Product{}, err
 	}
 
-	return product, nil
+	return p, nil
 }

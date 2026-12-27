@@ -6,8 +6,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"users-api/catalog"
 	"users-api/internal/database"
+	"users-api/internal/product"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +70,7 @@ func createProductsHandler(repo *ProductRepository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		var product catalog.Product
+		var product product.Product
 		err := json.NewDecoder(r.Body).Decode(&product)
 
 		if err != nil {

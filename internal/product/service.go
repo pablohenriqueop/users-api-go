@@ -1,4 +1,4 @@
-package catalog
+package product
 
 type Item interface {
 	TotalValue() float64
