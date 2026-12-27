@@ -3,7 +3,6 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"log"
 	"net/http"
 	"users-api/internal/database"
@@ -19,84 +18,15 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func getProductHandler(repo *product.Repository) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		name := r.PathValue("name")
-
-		p, err := repo.FindByName(r.Context(), name)
-
-		if errors.Is(err, product.ErrProductNotFound) {
-			http.Error(w, "product not found", http.StatusNotFound)
-			return
-		}
-
-		if err != nil {
-			log.Println(err)
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		err = json.NewEncoder(w).Encode(p)
-
-		if err != nil {
-			log.Println(err)
-		}
-	}
-
-}
-
-func createProductsHandler(repo *product.Repository) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		var p product.Product
-		err := json.NewDecoder(r.Body).Decode(&p)
-
-		if err != nil {
-			http.Error(w, "invalid json", http.StatusBadRequest)
-			return
-		}
-
-		if !p.IsValid() {
-			http.Error(w, "invalid product payload", http.StatusBadRequest)
-			return
-		}
-
-		err = repo.Create(r.Context(), p)
-
-		if errors.Is(err, product.ErrProductExists) {
-			http.Error(w, "product already exists", http.StatusConflict)
-			return
-		}
-
-		if err != nil {
-			log.Println(err) // the real cause stays in your terminal
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		w.WriteHeader(http.StatusCreated)
-
-		err = json.NewEncoder(w).Encode(p)
-		if err != nil {
-			log.Println(err)
-		}
-	}
-
-}
-
 func newRouter(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	h := product.NewHandler(product.NewRepository(db))
 
-	productRepo := product.NewRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /products", h.List)
-	mux.HandleFunc("GET /products/{name}", getProductHandler(productRepo))
-	mux.HandleFunc("POST /products", createProductsHandler(productRepo))
+	mux.HandleFunc("GET /products/{name}", h.Get)
+	mux.HandleFunc("POST /products", h.Create)
 	return mux
 }
 
