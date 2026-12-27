@@ -111,7 +111,7 @@ func newRouter(db *sql.DB) *http.ServeMux {
 	productRepo := NewProductRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /products", productsHandler(productRepo))
-	mux.HandleFunc("GET /products/{name}", getProductHandler(db))
+	mux.HandleFunc("GET /products/{name}", getProductHandler(productRepo))
 	mux.HandleFunc("POST /products", createProductsHandler(productRepo))
 	return mux
 }
