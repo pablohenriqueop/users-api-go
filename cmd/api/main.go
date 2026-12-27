@@ -43,6 +43,20 @@ func getEnv(key, fallback string) string {
 	return env
 }
 
+func logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now() // before the handler
+
+		next.ServeHTTP(w, r) // runs the real handler
+
+		slog.Info("request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"duration", time.Since(start),
+		)
+	})
+}
+
 func main() {
 	port := getEnv("PORT", "8080")
 	databasePath := getEnv("DATABASE_PATH", "products.db")
@@ -59,7 +73,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:         addr,
-		Handler:      newRouter(db),
+		Handler:      logRequests(newRouter(db)),
 		ReadTimeout:  5 * time.Second,  // reading the request
 		WriteTimeout: 10 * time.Second, // writing the response
 		IdleTimeout:  60 * time.Second, // idle keep-alive connection
