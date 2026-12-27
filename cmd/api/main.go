@@ -43,17 +43,31 @@ func getEnv(key, fallback string) string {
 	return env
 }
 
+type statusRecorder struct {
+	http.ResponseWriter // embedded: no field name
+	status              int
+}
+
+func (rec *statusRecorder) WriteHeader(code int) {
+	rec.status = code                    // take note
+	rec.ResponseWriter.WriteHeader(code) // call the original
+}
+
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now() // before the handler
+		start := time.Now()
 
-		next.ServeHTTP(w, r) // runs the real handler
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+
+		next.ServeHTTP(rec, r)
 
 		slog.Info("request",
 			"method", r.Method,
 			"path", r.URL.Path,
+			"status", rec.status,
 			"duration", time.Since(start),
 		)
+
 	})
 }
 
