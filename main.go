@@ -19,25 +19,6 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func productsHandler(repo *product.Repository) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		products, err := repo.List(r.Context())
-
-		if err != nil {
-			log.Println(err)
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		err = json.NewEncoder(w).Encode(products)
-		if err != nil {
-			log.Println(err)
-		}
-	}
-}
-
 func getProductHandler(repo *product.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -109,9 +90,11 @@ func createProductsHandler(repo *product.Repository) http.HandlerFunc {
 func newRouter(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
 
+	h := product.NewHandler(product.NewRepository(db))
+
 	productRepo := product.NewRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /products", productsHandler(productRepo))
+	mux.HandleFunc("GET /products", h.List)
 	mux.HandleFunc("GET /products/{name}", getProductHandler(productRepo))
 	mux.HandleFunc("POST /products", createProductsHandler(productRepo))
 	return mux
