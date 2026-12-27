@@ -18,37 +18,13 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func productsHandler(db *sql.DB) http.HandlerFunc {
+func productsHandler(repo *ProductRepository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		rows, err := db.QueryContext(r.Context(), `SELECT name, price, stock FROM products`)
+		products, err := repo.List(r.Context())
 
 		if err != nil {
-			log.Println(err)
-			http.Error(w, "something wrong", http.StatusInternalServerError)
-			return
-		}
-
-		defer rows.Close()
-
-		products := []catalog.Product{}
-
-		for rows.Next() {
-			var product catalog.Product
-			err := rows.Scan(&product.Name, &product.Price, &product.Stock)
-
-			if err != nil {
-				log.Println(err)
-				http.Error(w, "something wrong", http.StatusInternalServerError)
-				return
-			}
-
-			// check err
-			products = append(products, product)
-		}
-
-		if err := rows.Err(); err != nil {
 			log.Println(err)
 			http.Error(w, "something wrong", http.StatusInternalServerError)
 			return
@@ -137,7 +113,7 @@ func newRouter(db *sql.DB) *http.ServeMux {
 
 	productRepo := NewProductRepository(db)
 	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /products", productsHandler(db))
+	mux.HandleFunc("GET /products", productsHandler(productRepo))
 	mux.HandleFunc("GET /products/{name}", getProductHandler(db))
 	mux.HandleFunc("POST /products", createProductsHandler(productRepo))
 	return mux

@@ -27,14 +27,14 @@ func (repo *ProductRepository) Create(ctx context.Context, product catalog.Produ
 
 	if err != nil {
 		log.Println(err)
-		return errors.New("something wrong")
+		return err
 	}
 
 	affected, err := result.RowsAffected()
 
 	if err != nil {
 		log.Println(err)
-		return errors.New("something wrong")
+		return err
 	}
 
 	if affected == 0 {
@@ -44,3 +44,40 @@ func (repo *ProductRepository) Create(ctx context.Context, product catalog.Produ
 	return nil
 
 }
+
+func (repo *ProductRepository) List(ctx context.Context) ([]catalog.Product, error) {
+	rows, err := repo.db.QueryContext(ctx, `SELECT name, price, stock FROM products`)
+
+	if err != nil {
+		log.Println(err)
+		// http.Error(w, "", http.StatusInternalServerError)
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	products := []catalog.Product{}
+
+	for rows.Next() {
+		var product catalog.Product
+		err := rows.Scan(&product.Name, &product.Price, &product.Stock)
+
+		if err != nil {
+			log.Println(err)
+			// http.Error(w, "something wrong", http.StatusInternalServerError)
+			return nil, err
+		}
+
+		// check err
+		products = append(products, product)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return products, nil
+}
+
+// FindByName returns ErrProductNotFound if there is no match.
+// func (repo *ProductRepository) FindByName(ctx context.Context, name string) (catalog.Product, error)
