@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 	"users-api/internal/database"
 	"users-api/internal/product"
 )
@@ -56,9 +57,18 @@ func main() {
 
 	defer db.Close()
 
+	server := &http.Server{
+		Addr:         addr,
+		Handler:      newRouter(db),
+		ReadTimeout:  5 * time.Second,  // reading the request
+		WriteTimeout: 10 * time.Second, // writing the response
+		IdleTimeout:  60 * time.Second, // idle keep-alive connection
+	}
+
 	slog.Info("server running", "addr", addr)
 
-	err = http.ListenAndServe(addr, newRouter(db))
+	err = server.ListenAndServe()
+
 	slog.Error("server stopped", "error", err)
 	os.Exit(1)
 }
